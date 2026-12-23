@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
-import type { Category, CategoryPatch } from './schemas.ts'
+import type { Category, CategoryPatch, Opportunity } from './schemas.ts'
 import { seedCategories } from './seed.ts'
 
 const SCHEMA = `
@@ -40,6 +40,8 @@ const SCHEMA = `
   PRAGMA user_version = 1;
 `
 
+export type NewOpportunity = Omit<Opportunity, 'id' | 'categoryId' | 'ignored'> & { hash: string }
+
 type Row = Record<string, string | number | null>
 const parseList = (value: unknown) => JSON.parse(String(value)) as string[]
 
@@ -70,6 +72,21 @@ export function openDb(path: string) {
       .map((s) => ({ url: String(s.url) })),
     includeKeywords: parseList(row.include_keywords),
     excludeKeywords: parseList(row.exclude_keywords),
+  })
+
+  const toOpportunity = (row: Row): Opportunity => ({
+    id: String(row.id),
+    categoryId: String(row.category_id),
+    title: String(row.title),
+    organization: String(row.organization),
+    location: String(row.location),
+    publishedAt: String(row.published_at),
+    details: parseList(row.details),
+    score: Number(row.score),
+    reasons: parseList(row.reasons),
+    warnings: parseList(row.warnings),
+    url: String(row.url),
+    ignored: row.ignored === 1,
   })
 
   function getCategory(id: string) {
@@ -116,5 +133,47 @@ export function openDb(path: string) {
       return getCategory(id)
     },
     deleteCategory: (id: string) => sql.prepare('DELETE FROM categories WHERE id = ?').run(id).changes > 0,
+
+    hasOpportunity: (hash: string) =>
+      sql.prepare('SELECT 1 FROM opportunities WHERE hash = ?').get(hash) !== undefined,
+    /** Stores the offers and returns those that were new; nothing if the category was deleted meanwhile. */
+    addOpportunities(categoryId: string, offers: NewOpportunity[]) {
+      if (!getCategory(categoryId)) return []
+      const insert = sql.prepare(`
+        INSERT OR IGNORE INTO opportunities
+          (id, hash, category_id, title, organization, location, published_at, details, score, reasons, warnings, url)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        RETURNING *
+      `)
+      return transaction(() =>
+        offers
+          .map((o) =>
+            insert.get(
+              randomUUID(),
+              o.hash,
+              categoryId,
+              o.title,
+              o.organization,
+              o.location,
+              o.publishedAt,
+              JSON.stringify(o.details),
+              o.score,
+              JSON.stringify(o.reasons),
+              JSON.stringify(o.warnings),
+              o.url,
+            ),
+          )
+          .filter((row) => row !== undefined)
+          .map((row) => toOpportunity(row as Row)),
+      )
+    },
+
+    startScan: () =>
+      Number(sql.prepare('INSERT INTO scan_runs (started_at) VALUES (?)').run(new Date().toISOString()).lastInsertRowid),
+    finishScan(id: number, found: number, errors: string[]) {
+      sql
+        .prepare('UPDATE scan_runs SET finished_at = ?, found = ?, errors = ? WHERE id = ?')
+        .run(new Date().toISOString(), found, JSON.stringify(errors), id)
+    },
   }
 }
