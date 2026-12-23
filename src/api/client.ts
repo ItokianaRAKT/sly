@@ -17,11 +17,12 @@ export class ApiError extends Error {
 }
 
 /** Sends one request and returns the raw, still untrusted, payload. */
-export type Transport = (method: string, path: string, body?: unknown) => Promise<unknown>
+export type Transport = (method: string, path: string, body?: unknown, timeoutMs?: number) => Promise<unknown>
 
 export function createApi(send: Transport) {
-  async function request<T>(schema: z.ZodType<T>, method: string, path: string, body?: unknown) {
-    const result = schema.safeParse(await send(method, path, body))
+  async function request<T>(schema: z.ZodType<T>, ...args: Parameters<Transport>) {
+    const [method, path] = args
+    const result = schema.safeParse(await send(...args))
     if (!result.success) {
       console.error(`Invalid response for ${method} ${path}`, z.prettifyError(result.error))
       throw new ApiError('Réponse inattendue du serveur.')
@@ -44,6 +45,7 @@ export function createApi(send: Transport) {
         OpportunityPatchSchema.parse(patch),
       ),
     getScanStatus: () => request(ScanStatusSchema, 'GET', '/scans/latest'),
-    runScan: () => request(ScanResultSchema, 'POST', '/scans'),
+    // Scanning every source takes longer than a normal request.
+    runScan: () => request(ScanResultSchema, 'POST', '/scans', undefined, 60_000),
   }
 }
