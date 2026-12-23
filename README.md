@@ -2,7 +2,18 @@
 
 SLY watches your sources (freelance work, internships, scholarships…) and only shows the opportunities that match your keywords. The interface is in French.
 
+![The Sly feed in demo mode: sources and keywords on the left, scored offers on the right](docs/screenshot.png)
+
 SPA built with React 19, Vite, strict TypeScript, Tailwind CSS v4, Zustand and Zod.
+
+## Part of the Hallownest Toolset
+
+This project is part of a personal suite of focused developer and productivity tools inspired by characters from *Hollow Knight*:
+
+- **[Sentinel](https://github.com/ItokianaRAKT/sentinel)** *(Hornet Sentinel)* — Semantic pre-commit guard and context recap CLI for Git repositories.
+- **Sly** *(The Great Nailsage)* — Daily opportunity hunter and AI-filtered tracker for remote jobs, internships, and grants.
+- **[Nailsmith](https://github.com/ItokianaRAKT/nailsmith)** *(The Nailsmith)* — Bilingual tailored resume builder that selects your best projects and exports crisp A4 PDFs.
+- **Cornifer** *(The Cartographer)* — Read-only codebase cartographer with orthogonal dependency graphs and synchronized file tree inspection.
 
 ## Getting started
 
