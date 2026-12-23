@@ -34,7 +34,8 @@ export function parsePage(page: Page): Promise<Offer[]> {
       reject(new Error('Document trop long à analyser.'))
       void worker.terminate()
     }, PARSE_TIMEOUT_MS)
-    worker.once('message', resolve)
+    // Node also sends its own messages here, for instance under --watch.
+    worker.on('message', (message) => Array.isArray(message) && resolve(message))
     worker.once('error', () => reject(new Error('Document illisible.')))
     worker.once('exit', () => {
       clearTimeout(timer)
