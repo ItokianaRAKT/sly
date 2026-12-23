@@ -1,12 +1,17 @@
+import { EventEmitter } from 'node:events'
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { csrf } from 'hono/csrf'
 import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
+import { streamSSE } from 'hono/streaming'
 import type { z } from 'zod'
 import type { Db } from './db.ts'
-import { CategoryPatchSchema, NewCategorySchema } from './schemas.ts'
+import type { Scanner } from './scan/scan.ts'
+import { dailySlots } from './scan/schedule.ts'
+import { CategoryPatchSchema, NewCategorySchema, OpportunityPatchSchema, type Opportunity } from './schemas.ts'
+import { rateLimit } from './security/rate-limit.ts'
 import { assertPublicUrl, UrlGuardError } from './security/url-guard.ts'
 
 const WEB_ORIGIN = 'http://localhost:5173'
@@ -19,7 +24,12 @@ async function readBody<T>(c: Context, schema: z.ZodType<T>) {
 
 const notFound = () => new HTTPException(404, { message: 'Ressource introuvable.' })
 
-export function createApp({ db, checkUrl = assertPublicUrl }: { db: Db; checkUrl?: typeof assertPublicUrl }) {
+/** Carries each new offer from the scanner to the open event streams. */
+export type Events = EventEmitter<{ opportunity: [Opportunity] }>
+
+type Deps = { db: Db; scanner: Scanner; events: Events; checkUrl?: typeof assertPublicUrl }
+
+export function createApp({ db, scanner, events, checkUrl = assertPublicUrl }: Deps) {
   const app = new Hono()
 
   // The API is read from another origin (the frontend): CORS decides who may, not this header.
@@ -63,6 +73,40 @@ export function createApp({ db, checkUrl = assertPublicUrl }: { db: Db; checkUrl
     if (!db.deleteCategory(c.req.param('id'))) throw notFound()
     return c.body(null, 204)
   })
+
+  app.get('/opportunities', (c) => c.json(db.listOpportunities()))
+
+  app.patch('/opportunities/:id', async (c) => {
+    const { ignored } = await readBody(c, OpportunityPatchSchema)
+    const updated = db.setIgnored(c.req.param('id'), ignored)
+    if (!updated) throw notFound()
+    return c.json(updated)
+  })
+
+  // The schedule scans at startup, so a last scan is always known by the time requests come in.
+  const scanStatus = () => ({
+    lastScanAt: db.lastScanAt() ?? new Date().toISOString(),
+    nextScanAt: dailySlots(new Date()).next.toISOString(),
+  })
+
+  app.get('/scans/latest', (c) => c.json(scanStatus()))
+
+  app.post('/scans', rateLimit(5, 10 * 60_000), async (c) => {
+    const newOpportunities = await scanner.run()
+    return c.json({ ...scanStatus(), newOpportunities })
+  })
+
+  app.get('/events', (c) =>
+    streamSSE(c, async (stream) => {
+      const send = (o: Opportunity) => void stream.writeSSE({ event: 'opportunity', data: JSON.stringify(o) })
+      events.on('opportunity', send)
+      stream.onAbort(() => void events.off('opportunity', send))
+      while (!stream.aborted) {
+        await stream.write(': ping\n\n')
+        await stream.sleep(25_000)
+      }
+    }),
+  )
 
   return app
 }
