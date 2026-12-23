@@ -13,7 +13,7 @@ This project is part of a personal suite of focused developer and productivity t
 - **[Sentinel](https://github.com/ItokianaRAKT/sentinel)** *(Hornet Sentinel)* — Semantic pre-commit guard and context recap CLI for Git repositories.
 - **Sly** *(The Great Nailsage)* — Daily opportunity hunter and AI-filtered tracker for remote jobs, internships, and grants.
 - **[Nailsmith](https://github.com/ItokianaRAKT/nailsmith)** *(The Nailsmith)* — Bilingual tailored resume builder that selects your best projects and exports crisp A4 PDFs.
-- **Cornifer** *(The Cartographer)* — Read-only codebase cartographer with orthogonal dependency graphs and synchronized file tree inspection.
+- **[Cornifer](https://github.com/ItokianaRAKT/cornifer)** *(The Cartographer)* — Read-only codebase cartographer with orthogonal dependency graphs and synchronized file tree inspection.
 
 ## Getting started
 
