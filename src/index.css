@@ -30,3 +30,22 @@
     outline-offset: 2px;
   }
 }
+
+@layer components {
+  .btn-primary,
+  .btn-secondary {
+    @apply rounded-lg px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply bg-cobalt hover:bg-navy text-white;
+  }
+  .btn-secondary {
+    @apply border-line bg-canvas hover:bg-line text-ink border;
+  }
+  .field {
+    @apply border-line bg-card placeholder:text-muted w-full min-w-0 rounded-lg border px-3 py-2 text-sm;
+  }
+  .card {
+    @apply border-line bg-card rounded-xl border shadow-sm;
+  }
+}
