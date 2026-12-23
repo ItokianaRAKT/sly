@@ -1,71 +1,71 @@
 # SLY
 
-SLY surveille vos sources (missions, stages, bourses…) et ne montre que les opportunités qui correspondent à vos mots-clés.
+SLY watches your sources (freelance work, internships, scholarships…) and only shows the opportunities that match your keywords. The interface is in French.
 
-SPA React 19 + Vite + TypeScript strict, Tailwind CSS v4, Zustand et Zod.
+SPA built with React 19, Vite, strict TypeScript, Tailwind CSS v4, Zustand and Zod.
 
-## Démarrer
+## Getting started
 
-Node.js 24 ou plus récent.
+Requires Node.js 24 or later.
 
 ```bash
 npm install
 npm --prefix server install
-npm run dev:all   # frontend sur http://localhost:5173, backend sur http://localhost:3001
+npm run dev:all   # frontend on http://localhost:5173, backend on http://localhost:3001
 ```
 
-Pour essayer l'interface seule, `npm run dev` suffit : sans `VITE_API_URL`, l'application tourne en **mode démo** : un faux backend conserve ses données dans le `localStorage` (clé `sly-demo`, à supprimer pour repartir de zéro). Trois scans successifs découvrent chacun une nouvelle offre ; les offres sont fictives et pointent vers `example.com`.
+To try the interface alone, `npm run dev` is enough. Without `VITE_API_URL`, the app runs in **demo mode**: a fake backend keeps its data in `localStorage` (delete the `sly-demo` key to start over). Three successive scans each find one new offer; the offers are fictional and link to `example.com`.
 
-| Commande | Rôle |
+| Command | Purpose |
 | --- | --- |
-| `npm run dev:all` | Frontend et backend ensemble (Linux, macOS) |
-| `npm run dev` | Frontend seul |
-| `npm test` | Tests (runner natif de Node) |
+| `npm run dev:all` | Frontend and backend together (Linux, macOS) |
+| `npm run dev` | Frontend only |
+| `npm test` | Tests (Node's built-in runner) |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run build` | Vérification des types, puis build dans `dist/` |
-| `npm run preview` | Sert le build |
+| `npm run build` | Type check, then build to `dist/` |
+| `npm run preview` | Serve the build |
 
 ## Backend
 
-Le dossier `server/` est un projet Node.js indépendant : Hono, SQLite natif (`node:sqlite`) et Zod. Il a ses propres commandes `dev`, `test`, `typecheck`, `build` et `start`, à lancer avec `npm --prefix server run …`.
+The `server/` folder is a separate Node.js project using Hono, native SQLite (`node:sqlite`) and Zod. It has its own `dev`, `test`, `typecheck`, `build` and `start` commands, run with `npm --prefix server run …`.
 
-- **Données** : `server/data/sly.db`, créée au premier lancement avec trois catégories de départ (Missions Remote, Stages Backend, Bourses). Supprimez les fichiers `sly.db*` pour repartir de zéro.
-- **Scan** : tous les jours à 08:00, heure locale, tant que le serveur tourne. Un scan manqué est rattrapé au démarrage. Le bouton « Actualiser maintenant » est limité à 5 scans par 10 minutes.
-- **Collecte** : flux RSS et Atom, API JSON au format de Remotive, offres schema.org `JobPosting` des pages HTML, sinon liens titrés de la page. Le JavaScript des pages n'est pas exécuté : préférez un flux RSS. Certains sites refusent les robots (Welcome to the Jungle et Devpost répondent 403) ou dépassent la limite de 2 Mo (API d'Arbeitnow) ; les échecs sont affichés dans la console du serveur et conservés dans la table `scan_runs`.
-- **Tri** : une offre est gardée si elle contient un mot-clé inclus, description comprise, et aucun mot-clé exclu dans son titre. Au plus 20 nouvelles offres par catégorie et par scan, les suivantes au scan d'après.
-- **Score** : Gemini (`gemini-3.5-flash-lite`), puis Groq (`openai/gpt-oss-120b`), puis un calcul local par mots-clés. Pour activer l'IA, copiez `server/.env.example` vers `server/.env` et renseignez une clé. Le texte des offres et vos mots-clés sont alors envoyés à ce fournisseur.
+- **Data**: `server/data/sly.db`, created on first launch with three starter categories (Missions Remote, Stages Backend, Bourses). Delete the `sly.db*` files to start over.
+- **Scan**: every day at 08:00 local time while the server is running. A missed scan is caught up at startup. The "Actualiser maintenant" (refresh now) button is limited to 5 scans per 10 minutes.
+- **Collection**: RSS and Atom feeds, JSON APIs in Remotive's format, schema.org `JobPosting` data in HTML pages, or else the page's titled links. JavaScript on pages is not executed, so prefer an RSS feed. Some sites reject bots (Welcome to the Jungle and Devpost return 403) or exceed the 2 MB limit (Arbeitnow's API). Failures are printed in the server console and stored in the `scan_runs` table.
+- **Filtering**: an offer is kept if it contains an included keyword, description included, and no excluded keyword in its title. At most 20 new offers are added per category and per scan; the rest follow in the next scan.
+- **Scoring**: Gemini (`gemini-3.5-flash-lite`), then Groq (`openai/gpt-oss-120b`), then a local keyword-based score. To enable AI scoring, copy `server/.env.example` to `server/.env` and set a key. Offer texts and your keywords are then sent to that provider.
 
-### Relier le frontend
+### Connecting the frontend
 
-`npm run dev:all` s'en charge. Sinon :
+`npm run dev:all` takes care of it. Otherwise:
 
 ```bash
 cp .env.example .env
 ```
 
-La valeur est lue au build : relancez `npm run dev` ou `npm run build` après l'avoir changée. Le backend n'accepte que l'origine `http://localhost:5173` : `npm run preview`, sur un autre port, ne peut pas l'appeler.
+The value is read at build time: rerun `npm run dev` or `npm run build` after changing it. The backend only accepts the `http://localhost:5173` origin, so `npm run preview`, which uses another port, cannot call it.
 
 ### Endpoints
 
-Corps et réponses en JSON. Les schémas de référence sont dans `src/schemas/sly.schema.ts` ; toute réponse non conforme est rejetée.
+Request and response bodies are JSON. The reference schemas are in `src/schemas/sly.schema.ts`; the frontend rejects any response that does not match them.
 
-| Méthode | Chemin | Corps | Réponse |
+| Method | Path | Body | Response |
 | --- | --- | --- | --- |
 | `GET` | `/categories` | – | `Category[]` |
-| `POST` | `/categories` | `{ name }` | `Category` créée, listes vides |
-| `PATCH` | `/categories/:id` | `{ sources?, includeKeywords?, excludeKeywords? }` | `Category` à jour |
-| `DELETE` | `/categories/:id` | – | `204`, supprime aussi ses offres (pas encore utilisé par l'interface) |
+| `POST` | `/categories` | `{ name }` | The created `Category`, with empty lists |
+| `PATCH` | `/categories/:id` | `{ sources?, includeKeywords?, excludeKeywords? }` | The updated `Category` |
+| `DELETE` | `/categories/:id` | – | `204`; also deletes its offers (not used by the interface yet) |
 | `GET` | `/opportunities` | – | `Opportunity[]` |
-| `PATCH` | `/opportunities/:id` | `{ ignored }` | `Opportunity` à jour |
+| `PATCH` | `/opportunities/:id` | `{ ignored }` | The updated `Opportunity` |
 | `GET` | `/scans/latest` | – | `{ lastScanAt, nextScanAt }` |
 | `POST` | `/scans` | – | `{ lastScanAt, nextScanAt, newOpportunities: Opportunity[] }` |
-| `GET` | `/events` | – | Flux SSE, événement `opportunity` avec une `Opportunity` en JSON |
+| `GET` | `/events` | – | SSE stream of `opportunity` events, each holding an `Opportunity` as JSON |
 
-- Un `PATCH` de catégorie **remplace** entièrement chaque liste envoyée.
-- Délai maximal : 10 s par requête, 60 s pour `POST /scans`.
-- `ignored: true` ignore l'offre, `false` la rétablit.
-- Erreurs : `{ "error": "…" }` avec 400 (requête invalide), 403 (origine refusée), 404, 409 (nom déjà pris), 422 (source refusée) ou 429 (trop de scans).
-- Hors navigateur, ajoutez l'en-tête `Origin: http://localhost:5173` aux requêtes `POST`, `PATCH` et `DELETE` sans corps JSON.
+- A category `PATCH` **replaces** each list it contains.
+- Client timeouts: 10 s per request, 60 s for `POST /scans`.
+- `ignored: true` ignores the offer, `false` restores it.
+- Errors: `{ "error": "…" }` with 400 (invalid request), 403 (origin refused), 404, 409 (name already taken), 422 (source refused) or 429 (too many scans).
+- Outside a browser, add the `Origin: http://localhost:5173` header to `POST`, `PATCH` and `DELETE` requests that have no JSON body.
 
 ```jsonc
 // Category
@@ -84,26 +84,26 @@ Corps et réponses en JSON. Les schémas de référence sont dans `src/schemas/s
   "title": "Backend Engineer",
   "organization": "Zephyr Technologies",
   "location": "Télétravail complet",
-  "publishedAt": "2026-12-23T08:00:00Z", // ISO 8601 avec fuseau
+  "publishedAt": "2026-12-23T08:00:00Z", // ISO 8601 with time zone
   "details": ["Temps plein", "48-58 k€"],
-  "score": 94,                           // entier de 0 à 100
+  "score": 94,                           // integer from 0 to 100
   "reasons": ["Stack TypeScript"],
   "warnings": ["Astreintes"],
-  "url": "https://example.com/offre",    // http(s) uniquement
+  "url": "https://example.com/offre",    // http(s) only
   "ignored": false
 }
 ```
 
-### Filtrage par mots-clés
+### Keyword filtering
 
-Le frontend masque une offre si un mot-clé exclu figure dans son titre, ou si aucun mot-clé inclus n'y figure. La comparaison porte sur des mots entiers, sans tenir compte de la casse ni des accents.
+The frontend hides an offer if its title contains an excluded keyword, or if included keywords are set and none appears anywhere in the offer. Keywords match whole words, ignoring case and accents.
 
-## Sécurité
+## Security
 
-- **URLs** : seuls `http:` et `https:` passent, sans identifiants, à la saisie comme dans les réponses de l'API.
-- **SSRF** : `server/src/security/url-guard.ts` refuse les adresses locales, privées et de métadonnées cloud après résolution DNS, à chaque redirection, et se connecte à l'adresse vérifiée (pas de contournement par DNS rebinding). Limites : 10 s et 2 Mo.
-- **Pages hostiles** : l'analyse se fait dans un worker limité à 5 s et 256 Mo. `npm audit` signale des lenteurs connues dans les dépendances de `cheerio`, sans version corrigée compatible à ce jour ; cette limite les contient.
-- **Accès** : l'API n'a pas d'authentification et n'écoute que sur `127.0.0.1`. Ne l'exposez pas telle quelle.
-- **CSP** : définie dans `index.html`. En développement, Vite ajoute un nonce pour ses scripts et styles injectés ; le build garde la version stricte. `connect-src` n'autorise que la même origine, `http://localhost:*` et `https:`.
-- **En-têtes** : `vite.config.ts` ne couvre que les serveurs dev et preview. En production, l'hébergeur doit envoyer `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` et `Referrer-Policy: strict-origin-when-cross-origin`.
-- **Stockage** : `localStorage` ne contient que les préférences d'interface (`sly-ui`) et les données de démo. Aucun jeton ni clé API.
+- **URLs**: only `http:` and `https:` without credentials are accepted, both in user input and in API responses.
+- **SSRF**: `server/src/security/url-guard.ts` refuses local, private and cloud metadata addresses after DNS resolution and on every redirect, then connects to the address it checked, which prevents DNS rebinding. Limits: 10 s and 2 MB.
+- **Hostile pages**: parsing runs in a worker limited to 5 s and 256 MB. `npm audit` reports known slowdowns in `cheerio`'s dependencies, with no compatible fix so far; these limits contain them.
+- **Access**: the API has no authentication and only listens on `127.0.0.1`. Do not expose it as is.
+- **CSP**: defined in `index.html`. In development, Vite adds a nonce for the scripts and styles it injects; the build keeps the strict version. `connect-src` only allows the same origin, `http://localhost:*` and `https:`.
+- **Headers**: `vite.config.ts` only covers the dev and preview servers. In production, the host must send `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: strict-origin-when-cross-origin`.
+- **Storage**: `localStorage` only holds interface preferences (`sly-ui`) and demo data. No tokens or API keys.
