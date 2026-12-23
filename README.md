@@ -29,7 +29,7 @@ To try the interface alone, `npm run dev` is enough. Without `VITE_API_URL`, the
 
 The `server/` folder is a separate Node.js project using Hono, native SQLite (`node:sqlite`) and Zod. It has its own `dev`, `test`, `typecheck`, `build` and `start` commands, run with `npm --prefix server run …`.
 
-- **Data**: `server/data/sly.db`, created on first launch with three starter categories (Missions Remote, Stages Backend, Bourses). Delete the `sly.db*` files to start over.
+- **Data**: `server/data/sly.db`, created on first launch with three starter categories (Missions Remote, Stages, Bourses). Delete the `sly.db*` files to start over.
 - **Scan**: every day at 08:00 local time while the server is running. A missed scan is caught up at startup. The "Actualiser maintenant" (refresh now) button is limited to 5 scans per 10 minutes.
 - **Collection**: RSS and Atom feeds, JSON APIs in Remotive's format, schema.org `JobPosting` data in HTML pages, or else the page's titled links. JavaScript on pages is not executed, so prefer an RSS feed. Some sites reject bots (Welcome to the Jungle and Devpost return 403) or exceed the 2 MB limit (Arbeitnow's API). Failures are printed in the server console and stored in the `scan_runs` table.
 - **Filtering**: an offer is kept if it contains an included keyword, description included, and no excluded keyword in its title. At most 20 new offers are added per category and per scan; the rest follow in the next scan.

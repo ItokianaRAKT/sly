@@ -15,13 +15,10 @@ export const seedCategories: Category[] = [
     excludeKeywords: ['Senior', 'Non rémunéré', 'Présentiel', 'Stage < 3 mois'],
   },
   {
-    id: 'stages-backend',
-    name: 'Stages Backend',
-    sources: [
-      { url: 'https://jobicy.com/feed/job_feed?job_types=internship' },
-      { url: 'https://www.hellowork.com/fr-fr/stage.html' },
-    ],
-    includeKeywords: ['Node.js', 'Python', 'Go', 'API REST', 'SQL'],
+    id: 'stages',
+    name: 'Stages',
+    sources: [{ url: 'https://jobicy.com/feed/job_feed?job_types=internship' }],
+    includeKeywords: ['Stage', 'Stagiaire', 'Intern', 'Internship'],
     excludeKeywords: ['Non rémunéré', 'Alternance'],
   },
   {

@@ -16,13 +16,10 @@ export const seedCategories: Category[] = [
     excludeKeywords: ['Senior', 'Non rémunéré', 'Présentiel', 'Stage < 3 mois'],
   },
   {
-    id: 'stages-backend',
-    name: 'Stages Backend',
-    sources: [
-      { url: 'https://jobicy.com/feed/job_feed?job_types=internship' },
-      { url: 'https://www.hellowork.com/fr-fr/stage.html' },
-    ],
-    includeKeywords: ['Node.js', 'Python', 'Go', 'API REST', 'SQL'],
+    id: 'stages',
+    name: 'Stages',
+    sources: [{ url: 'https://jobicy.com/feed/job_feed?job_types=internship' }],
+    includeKeywords: ['Stage', 'Stagiaire', 'Intern', 'Internship'],
     excludeKeywords: ['Non rémunéré', 'Alternance'],
   },
   {
@@ -58,7 +55,7 @@ export const seedOpportunities = (): Opportunity[] => [
   },
   {
     id: 'opp-lumen',
-    categoryId: 'stages-backend',
+    categoryId: 'stages',
     title: 'Stage Développeur Backend Python / API REST (6 mois)',
     organization: 'Lumen Data',
     location: 'Lyon, hybride',
@@ -66,7 +63,7 @@ export const seedOpportunities = (): Opportunity[] => [
     details: ['Stage 6 mois', '1 200 €/mois'],
     score: 89,
     reasons: [
-      'Conception d’API REST en Python avec base SQL, au cœur de vos mots-clés',
+      'Stage de 6 mois rémunéré, conforme à votre recherche',
       'Encadrement par deux développeurs et revue de code systématique',
     ],
     warnings: ['Deux jours par semaine sur site à Lyon', 'Convention de stage obligatoire'],
@@ -113,16 +110,16 @@ export const demoFinds = (): Opportunity[] => [
   },
   {
     id: 'opp-boreal',
-    categoryId: 'stages-backend',
-    title: 'Stage Ingénieur Backend Go / Node.js',
-    organization: 'Boréal Systems',
+    categoryId: 'stages',
+    title: 'Stage Chargé de communication digitale',
+    organization: 'Boréal Culture',
     location: 'Télétravail partiel, Nantes',
     publishedAt: hoursAgo(1),
     details: ['Stage 5 mois', '1 350 €/mois'],
     score: 87,
-    reasons: ['Go et Node.js sur des services à fort trafic', 'Possibilité d’embauche à l’issue du stage'],
+    reasons: ['Missions variées : réseaux sociaux, événements et site web', 'Possibilité d’embauche à l’issue du stage'],
     warnings: ['Anglais courant demandé'],
-    url: 'https://example.com/offres/boreal-stage-go',
+    url: 'https://example.com/offres/boreal-stage-communication',
     ignored: false,
   },
   {
