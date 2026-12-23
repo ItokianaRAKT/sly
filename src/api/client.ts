@@ -3,9 +3,13 @@ import {
   CategoryPatchSchema,
   CategorySchema,
   NewCategorySchema,
+  OpportunityPatchSchema,
   OpportunitySchema,
+  ScanResultSchema,
+  ScanStatusSchema,
   type CategoryPatch,
   type NewCategory,
+  type OpportunityPatch,
 } from '../schemas/sly.schema.ts'
 
 export class ApiError extends Error {
@@ -32,5 +36,14 @@ export function createApi(send: Transport) {
     updateCategory: (id: string, patch: CategoryPatch) =>
       request(CategorySchema, 'PATCH', `/categories/${encodeURIComponent(id)}`, CategoryPatchSchema.parse(patch)),
     listOpportunities: () => request(z.array(OpportunitySchema), 'GET', '/opportunities'),
+    updateOpportunity: (id: string, patch: OpportunityPatch) =>
+      request(
+        OpportunitySchema,
+        'PATCH',
+        `/opportunities/${encodeURIComponent(id)}`,
+        OpportunityPatchSchema.parse(patch),
+      ),
+    getScanStatus: () => request(ScanStatusSchema, 'GET', '/scans/latest'),
+    runScan: () => request(ScanResultSchema, 'POST', '/scans'),
   }
 }
