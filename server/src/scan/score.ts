@@ -99,12 +99,11 @@ export function providersFromEnv(env: { GEMINI_API_KEY?: string; GROQ_API_KEY?: 
 
 const fullText = (o: Offer) => [o.title, o.organization, o.location, ...o.details, o.description].join('\n')
 
-/** Keeps an offer when no excluded keyword appears and, if any are set, at least one included keyword does. */
+/** Excluded keywords only count in the title: a description may mention a "senior team" in a junior offer. */
 export function passesKeywords(offer: Offer, { includeKeywords, excludeKeywords }: Category) {
-  const text = fullText(offer)
   return (
-    findKeywords(text, excludeKeywords).length === 0 &&
-    (includeKeywords.length === 0 || findKeywords(text, includeKeywords).length > 0)
+    findKeywords(offer.title, excludeKeywords).length === 0 &&
+    (includeKeywords.length === 0 || findKeywords(fullText(offer), includeKeywords).length > 0)
   )
 }
 
@@ -139,14 +138,13 @@ export async function scoreOffers(
 }
 
 /** Lines the score up with the frontend filter, which only sees what is stored. */
-function finalize(offer: Offer, { includeKeywords, excludeKeywords }: Category, score: Score): Score {
+function finalize(offer: Offer, { includeKeywords }: Category, score: Score): Score {
   const found = findKeywords(fullText(offer), includeKeywords)
   return {
     score: score.score,
     // The keyword may only be in the description, which is not stored: without this line the offer would be hidden.
     reasons: [...(found.length ? [`Mots-clés trouvés : ${found.join(', ')}`] : []), ...score.reasons],
-    // "Présentiel non précisé" would hide the offer for someone who excludes "Présentiel".
-    warnings: score.warnings.filter((w) => findKeywords(w, excludeKeywords).length === 0),
+    warnings: score.warnings,
   }
 }
 

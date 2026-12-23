@@ -36,6 +36,24 @@ test('reads Atom entries', () => {
   assert.deepEqual(offer!.details, ['Stage'])
 })
 
+test('reads JSON job APIs', () => {
+  const job = {
+    title: 'Backend Dev', url: 'https://jobs.example/j', company_name: 'Zephyr', job_type: 'full_time', salary: '',
+    candidate_required_location: 'Europe', publication_date: '2026-12-01T00:00:00Z', description: '<p>Node.js</p>',
+  }
+  const [offer] = extractOffers({ url, body: JSON.stringify({ 'job-count': 1, jobs: [job, { title: 'Sans lien' }] }) })
+  assert.deepEqual(offer, {
+    title: 'Backend Dev',
+    url: 'https://jobs.example/j',
+    description: 'Node.js',
+    organization: 'Zephyr',
+    location: 'Europe',
+    publishedAt: '2026-12-01T00:00:00.000Z',
+    details: ['full time'],
+  })
+  assert.deepEqual(extractOffers({ url, body: '{"error":"nope"}' }), [])
+})
+
 test('prefers JobPosting data in HTML, and falls back to titled links', () => {
   const posting = {
     '@graph': [{
@@ -52,6 +70,9 @@ test('prefers JobPosting data in HTML, and falls back to titled links', () => {
       <li><a href="/h">Hackathon IA Paris</a> 48 h</li><a href="/y">Voir</a>`,
   })
   assert.deepEqual(links.map((l) => [l.title, l.description]), [['Hackathon IA Paris', 'Hackathon IA Paris 48 h']])
+
+  const page = `<article><a href="/z">Tous les articles</a>${'Master '.repeat(300)}</article>`
+  assert.equal(extractOffers({ url, body: page })[0]!.description, '')
 })
 
 test('hostile documents fail without blocking the process', async () => {

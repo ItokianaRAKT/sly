@@ -95,7 +95,7 @@ export async function fetchPage(input: string): Promise<Page> {
       signal,
       headers: {
         'User-Agent': 'SlyBot/1.0',
-        Accept: 'application/rss+xml, application/atom+xml, application/xml, text/html;q=0.9',
+        Accept: 'application/rss+xml, application/atom+xml, application/xml, application/json, text/html;q=0.9',
       },
     }).catch((error: Error) => {
       if (signal.aborted) throw new UrlGuardError('Délai de 10 s dépassé.')

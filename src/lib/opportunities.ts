@@ -15,13 +15,12 @@ function hasKeyword(text: string, keyword: string) {
 }
 
 export function matchesKeywords(o: Opportunity, category: Category) {
-  const facts = [o.title, o.organization, o.location, ...o.details]
-  // Reasons are left out of exclusions: "sans présentiel" there is good news, not a reason to hide.
-  const excludable = normalize([...facts, ...o.warnings].join('\n'))
-  const includable = normalize([...facts, ...o.reasons].join('\n'))
+  // Same rule as the backend: excluded keywords only count in the title.
+  const title = normalize(o.title)
+  const text = normalize([o.title, o.organization, o.location, ...o.details, ...o.reasons].join('\n'))
   return (
-    !category.excludeKeywords.some((k) => hasKeyword(excludable, k)) &&
-    (category.includeKeywords.length === 0 || category.includeKeywords.some((k) => hasKeyword(includable, k)))
+    !category.excludeKeywords.some((k) => hasKeyword(title, k)) &&
+    (category.includeKeywords.length === 0 || category.includeKeywords.some((k) => hasKeyword(text, k)))
   )
 }
 

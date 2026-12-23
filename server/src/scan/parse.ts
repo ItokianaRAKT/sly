@@ -5,6 +5,7 @@ import { SafeUrlSchema } from '../schemas.ts'
 import type { Page } from '../security/url-guard.ts'
 
 const MAX_OFFERS = 100
+const MAX_CONTEXT = 1500
 const PARSE_TIMEOUT_MS = 5_000
 
 export type Offer = {
@@ -46,7 +47,7 @@ export function parsePage(page: Page): Promise<Offer[]> {
 
 export function extractOffers({ url, body }: Page): Offer[] {
   const isFeed = /<(rss|feed|rdf:RDF)[\s>]/i.test(body.slice(0, 2000))
-  const candidates = isFeed ? fromFeed(body) : fromHtml(body)
+  const candidates = /^\s*[[{]/.test(body) ? fromJson(body) : isFeed ? fromFeed(body) : fromHtml(body)
   const host = new URL(url).hostname.replace(/^www\./, '')
   const offers = new Map<string, Offer>()
 
@@ -119,6 +120,23 @@ function fromFeed(body: string): Candidate[] {
   })
 }
 
+/** Job APIs shaped like Remotive's: a list of jobs, bare or under `jobs` or `data`. */
+function fromJson(body: string): Candidate[] {
+  const doc: unknown = JSON.parse(body)
+  const jobs = isObject(doc) && !Array.isArray(doc) ? (doc.jobs ?? doc.data) : doc
+  return list(jobs)
+    .filter(isObject)
+    .map((job) => ({
+      title: text(job.title),
+      url: text(job.url),
+      description: text(job.description),
+      organization: text(job.company_name),
+      location: text(job.candidate_required_location ?? job.location),
+      publishedAt: text(job.publication_date),
+      details: [text(job.job_type).replaceAll('_', ' '), text(job.salary)],
+    }))
+}
+
 function fromHtml(body: string): Candidate[] {
   const $ = load(body)
   const postings = $('script[type="application/ld+json"]')
@@ -141,7 +159,9 @@ function fromHtml(body: string): Candidate[] {
       const heading = link.find('h1, h2, h3, h4').first()
       const title = clean((heading.length ? heading : link).text(), 200)
       if (title.length < 12 || !title.includes(' ')) return []
-      return { title, url: link.attr('href') ?? '', description: link.closest('article, li, tr').text().slice(0, 4000) }
+      const context = clean(link.closest('article, li, tr').text(), MAX_CONTEXT + 1)
+      // A longer block wraps the whole page, not one offer: its text would match keywords for every link.
+      return { title, url: link.attr('href') ?? '', description: context.length > MAX_CONTEXT ? '' : context }
     })
 }
 
