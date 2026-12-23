@@ -168,6 +168,21 @@ export function openDb(path: string) {
       )
     },
 
+    // shortcut: only the 500 latest offers are served, add pagination if that becomes too few.
+    listOpportunities: () =>
+      sql
+        .prepare('SELECT * FROM opportunities ORDER BY published_at DESC LIMIT 500')
+        .all()
+        .map((row) => toOpportunity(row as Row)),
+    setIgnored(id: string, ignored: boolean) {
+      const row = sql.prepare('UPDATE opportunities SET ignored = ? WHERE id = ? RETURNING *').get(Number(ignored), id)
+      return row && toOpportunity(row as Row)
+    },
+
+    lastScanAt: () => {
+      const row = sql.prepare('SELECT started_at FROM scan_runs ORDER BY id DESC LIMIT 1').get()
+      return row && String(row.started_at)
+    },
     startScan: () =>
       Number(sql.prepare('INSERT INTO scan_runs (started_at) VALUES (?)').run(new Date().toISOString()).lastInsertRowid),
     finishScan(id: number, found: number, errors: string[]) {

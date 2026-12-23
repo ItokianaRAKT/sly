@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { createApp } from './app.ts'
+import { EventEmitter } from 'node:events'
+import { mock, test } from 'node:test'
+import { createApp, type Events } from './app.ts'
 import { openDb } from './db.ts'
+import type { Offer } from './scan/parse.ts'
+import { createScanner } from './scan/scan.ts'
 import { UrlGuardError } from './security/url-guard.ts'
+
+mock.method(console, 'log', () => {})
 
 const origin = 'http://localhost:5173'
 const checkUrl = async (url: string) => {
@@ -10,8 +15,22 @@ const checkUrl = async (url: string) => {
   return url
 }
 
+const offer: Offer = {
+  title: 'Dev TypeScript',
+  url: 'https://jobs.example/1',
+  description: '',
+  organization: 'Zephyr',
+  location: 'Lyon',
+  publishedAt: null,
+  details: [],
+}
+
 function setup() {
-  const app = createApp({ db: openDb(':memory:'), checkUrl })
+  const db = openDb(':memory:')
+  const events: Events = new EventEmitter()
+  const collect = async (url: string) => (url.includes('weworkremotely') ? [offer] : [])
+  const scanner = createScanner({ db, collect, onOpportunity: (o) => events.emit('opportunity', o) })
+  const app = createApp({ db, scanner, events, checkUrl })
   return (method: string, path: string, body?: unknown, headers: Record<string, string> = { origin }) =>
     app.request(path, {
       method,
@@ -47,6 +66,37 @@ test('a refused source leaves the category untouched', async () => {
   assert.deepEqual(await (await call('GET', '/categories')).json(), before)
 })
 
+test('a scan returns, streams and stores new offers, which can be ignored and restored', async () => {
+  const call = setup()
+  const reader = (await call('GET', '/events')).body!.pipeThrough(new TextDecoderStream()).getReader()
+  await reader.read() // First ping: the stream is listening.
+
+  const scan = await call('POST', '/scans')
+  assert.equal(scan.status, 200)
+  const { newOpportunities } = (await scan.json()) as { newOpportunities: { id: string }[] }
+  assert.equal(newOpportunities.length, 1)
+  assert.match((await reader.read()).value!, /^event: opportunity\ndata: {.*Dev TypeScript/)
+  await reader.cancel()
+
+  const path = `/opportunities/${newOpportunities[0]!.id}`
+  for (const ignored of [true, false]) {
+    assert.equal((await call('PATCH', path, { ignored })).status, 200)
+    const [stored] = (await (await call('GET', '/opportunities')).json()) as { ignored: boolean }[]
+    assert.equal(stored!.ignored, ignored)
+  }
+  assert.equal((await call('PATCH', path, { ignored: 'yes' })).status, 400)
+  assert.equal((await call('PATCH', '/opportunities/nope', { ignored: true })).status, 404)
+})
+
+test('manual scans are rate limited', async () => {
+  const call = setup()
+  for (let i = 0; i < 5; i++) assert.equal((await call('POST', '/scans')).status, 200)
+  const refused = await call('POST', '/scans')
+  assert.equal(refused.status, 429)
+  assert.ok(Number(refused.headers.get('retry-after')) > 0)
+  assert.equal(refused.headers.get('access-control-allow-origin'), origin)
+})
+
 test('only the frontend origin may read or write', async () => {
   const call = setup()
   const own = await call('GET', '/categories')
@@ -55,4 +105,5 @@ test('only the frontend origin may read or write', async () => {
   const evil = { origin: 'https://evil.example' }
   assert.notEqual((await call('GET', '/categories', undefined, evil)).headers.get('access-control-allow-origin'), evil.origin)
   assert.equal((await call('DELETE', '/categories/bourses', undefined, evil)).status, 403)
+  assert.equal((await call('POST', '/scans', undefined, evil)).status, 403)
 })
