@@ -24,9 +24,10 @@ test('keywords match whole words, ignoring case and accents', () => {
   assert.equal(included('IA'), false)
 })
 
-test('one excluded keyword hides the offer, except when only reasons mention it', () => {
+test('excluded keywords only count in the title', () => {
   const excluded = (k: string) => !matchesKeywords(offer, { ...category, excludeKeywords: [k] })
-  assert.equal(excluded('presentiel'), true)
+  assert.equal(excluded('DEVELOPPEUR'), true)
+  assert.equal(excluded('Présentiel'), false)
   assert.equal(excluded('Senior'), false)
 })
 

@@ -1,6 +1,6 @@
 # SLY
 
-SLY surveille vos sources (missions, stages, hackathons, bourses…) et ne montre que les opportunités qui correspondent à vos mots-clés.
+SLY surveille vos sources (missions, stages, bourses…) et ne montre que les opportunités qui correspondent à vos mots-clés.
 
 SPA React 19 + Vite + TypeScript strict, Tailwind CSS v4, Zustand et Zod.
 
@@ -14,7 +14,7 @@ npm --prefix server install
 npm run dev:all   # frontend sur http://localhost:5173, backend sur http://localhost:3001
 ```
 
-Pour essayer l'interface seule, `npm run dev` suffit : sans `VITE_API_URL`, l'application tourne en **mode démo** : un faux backend conserve ses données dans le `localStorage` (clé `sly-demo`, à supprimer pour repartir de zéro). Quatre scans successifs découvrent chacun une nouvelle offre ; les offres sont fictives et pointent vers `example.com`.
+Pour essayer l'interface seule, `npm run dev` suffit : sans `VITE_API_URL`, l'application tourne en **mode démo** : un faux backend conserve ses données dans le `localStorage` (clé `sly-demo`, à supprimer pour repartir de zéro). Trois scans successifs découvrent chacun une nouvelle offre ; les offres sont fictives et pointent vers `example.com`.
 
 | Commande | Rôle |
 | --- | --- |
@@ -29,10 +29,10 @@ Pour essayer l'interface seule, `npm run dev` suffit : sans `VITE_API_URL`, l'ap
 
 Le dossier `server/` est un projet Node.js indépendant : Hono, SQLite natif (`node:sqlite`) et Zod. Il a ses propres commandes `dev`, `test`, `typecheck`, `build` et `start`, à lancer avec `npm --prefix server run …`.
 
-- **Données** : `server/data/sly.db`, créée au premier lancement avec les quatre catégories de départ. Supprimez les fichiers `sly.db*` pour repartir de zéro.
+- **Données** : `server/data/sly.db`, créée au premier lancement avec trois catégories de départ (Missions Remote, Stages Backend, Bourses). Supprimez les fichiers `sly.db*` pour repartir de zéro.
 - **Scan** : tous les jours à 08:00, heure locale, tant que le serveur tourne. Un scan manqué est rattrapé au démarrage. Le bouton « Actualiser maintenant » est limité à 5 scans par 10 minutes.
-- **Collecte** : flux RSS et Atom, offres schema.org `JobPosting` des pages HTML, sinon liens titrés de la page. Le JavaScript des pages n'est pas exécuté : préférez un flux RSS. Certains sites refusent les robots (Welcome to the Jungle et Devpost répondent 403) ; les échecs sont affichés dans la console du serveur et conservés dans la table `scan_runs`.
-- **Tri** : une offre est gardée si elle contient un mot-clé inclus et aucun mot-clé exclu, description comprise. Au plus 20 nouvelles offres par catégorie et par scan, les suivantes au scan d'après.
+- **Collecte** : flux RSS et Atom, API JSON au format de Remotive, offres schema.org `JobPosting` des pages HTML, sinon liens titrés de la page. Le JavaScript des pages n'est pas exécuté : préférez un flux RSS. Certains sites refusent les robots (Welcome to the Jungle et Devpost répondent 403) ou dépassent la limite de 2 Mo (API d'Arbeitnow) ; les échecs sont affichés dans la console du serveur et conservés dans la table `scan_runs`.
+- **Tri** : une offre est gardée si elle contient un mot-clé inclus, description comprise, et aucun mot-clé exclu dans son titre. Au plus 20 nouvelles offres par catégorie et par scan, les suivantes au scan d'après.
 - **Score** : Gemini (`gemini-3.5-flash-lite`), puis Groq (`openai/gpt-oss-120b`), puis un calcul local par mots-clés. Pour activer l'IA, copiez `server/.env.example` vers `server/.env` et renseignez une clé. Le texte des offres et vos mots-clés sont alors envoyés à ce fournisseur.
 
 ### Relier le frontend
@@ -96,7 +96,7 @@ Corps et réponses en JSON. Les schémas de référence sont dans `src/schemas/s
 
 ### Filtrage par mots-clés
 
-Le frontend masque une offre si un mot-clé exclu y figure (hors « Pourquoi ça match »), ou si aucun mot-clé inclus n'y figure. La comparaison porte sur des mots entiers, sans tenir compte de la casse ni des accents.
+Le frontend masque une offre si un mot-clé exclu figure dans son titre, ou si aucun mot-clé inclus n'y figure. La comparaison porte sur des mots entiers, sans tenir compte de la casse ni des accents.
 
 ## Sécurité
 

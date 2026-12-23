@@ -28,10 +28,11 @@ function mockFetch(reply: (url: string) => Response) {
 }
 afterEach(() => mock.restoreAll())
 
-test('keyword prefilter looks at the whole offer', () => {
+test('included keywords match anywhere, excluded ones only in the title', () => {
   assert.equal(passesKeywords({ ...offer, title: 'Dev' }, category), true)
   assert.equal(passesKeywords({ ...offer, title: 'Dev', description: 'PHP' }, category), false)
-  assert.equal(passesKeywords({ ...offer, description: 'Poste en presentiel' }, category), false)
+  assert.equal(passesKeywords({ ...offer, title: 'Dev TypeScript en PRESENTIEL' }, category), false)
+  assert.equal(passesKeywords({ ...offer, description: 'Présentiel ponctuel', location: 'Présentiel' }, category), true)
 })
 
 test('without a key, scores are deterministic and favour the title', async () => {
@@ -43,9 +44,9 @@ test('without a key, scores are deterministic and favour the title', async () =>
   assert.ok(heuristicScore({ ...offer, publishedAt: '2020-01-01T00:00:00Z' }, category).score < 69)
 })
 
-test('Gemini answers are clamped, and warnings that would hide the offer are dropped', async () => {
+test('Gemini answers are clamped', async () => {
   const calls = mockFetch(() =>
-    gemini(answer([{ index: 0, score: 140, reasons: ['Bonne stack'], warnings: ['Présentiel possible', 'Astreintes'] }])),
+    gemini(answer([{ index: 0, score: 140, reasons: ['Bonne stack'], warnings: ['Astreintes'] }])),
   )
   const [score] = await scoreOffers([offer], category, { providers, signal })
   assert.deepEqual(score, {

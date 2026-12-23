@@ -7,7 +7,8 @@ export const seedCategories: Category[] = [
     name: 'Missions Remote',
     sources: [
       { url: 'https://www.linkedin.com/jobs/search?keywords=backend+remote' },
-      { url: 'https://www.welcometothejungle.com/fr/jobs?remote=fulltime' },
+      { url: 'https://remotive.com/api/remote-jobs?category=software-development' },
+      { url: 'https://weworkremotely.com/categories/remote-programming-jobs.rss' },
       { url: 'https://weworkremotely.com/categories/remote-back-end-programming-jobs.rss' },
     ],
     includeKeywords: ['TypeScript', 'Node.js', 'PostgreSQL', 'GraphQL', 'Next.js'],
@@ -17,18 +18,11 @@ export const seedCategories: Category[] = [
     id: 'stages-backend',
     name: 'Stages Backend',
     sources: [
-      { url: 'https://www.welcometothejungle.com/fr/jobs?query=stage+backend' },
+      { url: 'https://jobicy.com/feed/job_feed?job_types=internship' },
       { url: 'https://www.hellowork.com/fr-fr/stage.html' },
     ],
     includeKeywords: ['Node.js', 'Python', 'Go', 'API REST', 'SQL'],
     excludeKeywords: ['Non rémunéré', 'Alternance'],
-  },
-  {
-    id: 'hackathons',
-    name: 'Hackathons',
-    sources: [{ url: 'https://devpost.com/hackathons' }, { url: 'https://mlh.io/seasons/2027/events' }],
-    includeKeywords: ['IA', 'Open data', 'Web', 'Climat'],
-    excludeKeywords: ['Payant'],
   },
   {
     id: 'bourses',
