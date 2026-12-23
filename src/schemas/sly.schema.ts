@@ -61,7 +61,21 @@ export const OpportunitySchema = z.object({
   ignored: z.boolean(),
 })
 
+export const OpportunityPatchSchema = OpportunitySchema.pick({ ignored: true })
+
+export const ScanStatusSchema = z.object({
+  lastScanAt: z.iso.datetime({ offset: true }),
+  nextScanAt: z.iso.datetime({ offset: true }),
+})
+
+export const ScanResultSchema = ScanStatusSchema.extend({
+  newOpportunities: z.array(OpportunitySchema),
+})
+
 export type Category = z.infer<typeof CategorySchema>
 export type CategoryPatch = z.infer<typeof CategoryPatchSchema>
 export type NewCategory = z.infer<typeof NewCategorySchema>
 export type Opportunity = z.infer<typeof OpportunitySchema>
+export type OpportunityPatch = z.infer<typeof OpportunityPatchSchema>
+export type ScanStatus = z.infer<typeof ScanStatusSchema>
+export type ScanResult = z.infer<typeof ScanResultSchema>

@@ -3,10 +3,12 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { api } from '../api/index.ts'
 import { ApiError } from '../api/client.ts'
-import type { Category, CategoryPatch, Opportunity } from '../schemas/sly.schema.ts'
+import type { SortKey } from '../lib/opportunities.ts'
+import type { Category, CategoryPatch, Opportunity, ScanStatus } from '../schemas/sly.schema.ts'
 
 const UiPreferencesSchema = z.object({
   activeCategoryId: z.string().nullable(),
+  sort: z.enum(['score', 'date']),
 })
 
 type Notice = { kind: 'info' | 'error'; text: string }
@@ -16,10 +18,19 @@ type SlyState = z.infer<typeof UiPreferencesSchema> & {
   notice: Notice | null
   categories: Category[]
   opportunities: Opportunity[]
+  /** Ignored since the page was opened: still shown as a one-line row with an undo. */
+  justIgnored: string[]
+  scan: ScanStatus | null
+  scanning: boolean
+  query: string
   load: () => Promise<void>
   selectCategory: (id: string | null) => void
   addCategory: (name: string) => Promise<boolean>
   updateCategory: (id: string, patch: CategoryPatch) => Promise<void>
+  setIgnored: (id: string, ignored: boolean) => Promise<void>
+  runScan: () => Promise<void>
+  setQuery: (query: string) => void
+  setSort: (sort: SortKey) => void
   dismissNotice: () => void
 }
 
@@ -28,6 +39,12 @@ const errorNotice = (error: unknown): Notice => {
   return { kind: 'error', text: error instanceof ApiError ? error.message : 'Une erreur est survenue.' }
 }
 
+/** Puts new offers first and replaces the ones already known. */
+const mergeOpportunities = (known: Opportunity[], incoming: Opportunity[]) => [
+  ...incoming,
+  ...known.filter((k) => !incoming.some((o) => o.id === k.id)),
+]
+
 export const useSly = create<SlyState>()(
   persist(
     (set, get) => ({
@@ -35,16 +52,26 @@ export const useSly = create<SlyState>()(
       notice: null,
       categories: [],
       opportunities: [],
+      justIgnored: [],
+      scan: null,
+      scanning: false,
+      query: '',
       activeCategoryId: null,
+      sort: 'score',
 
       load: async () => {
         if (get().status === 'error') set({ status: 'loading', notice: null })
         try {
-          const [categories, opportunities] = await Promise.all([api.listCategories(), api.listOpportunities()])
+          const [categories, opportunities, scan] = await Promise.all([
+            api.listCategories(),
+            api.listOpportunities(),
+            api.getScanStatus(),
+          ])
           set((s) => ({
             status: 'ready',
             categories,
             opportunities,
+            scan,
             activeCategoryId: categories.some((c) => c.id === s.activeCategoryId) ? s.activeCategoryId : null,
           }))
         } catch (error) {
@@ -76,12 +103,53 @@ export const useSly = create<SlyState>()(
         }
       },
 
+      setIgnored: async (id, ignored) => {
+        set((s) => ({
+          opportunities: s.opportunities.map((o) => (o.id === id ? { ...o, ignored } : o)),
+          justIgnored: ignored ? [...s.justIgnored, id] : s.justIgnored.filter((i) => i !== id),
+        }))
+        try {
+          await api.updateOpportunity(id, { ignored })
+        } catch (error) {
+          await get().load()
+          set({ notice: errorNotice(error) })
+        }
+      },
+
+      runScan: async () => {
+        if (get().scanning) return
+        set({ scanning: true, notice: null })
+        try {
+          const { newOpportunities: found, ...scan } = await api.runScan()
+          const first = found[0]
+          const category = get().categories.find((c) => c.id === first?.categoryId)?.name
+          set((s) => ({
+            scan,
+            opportunities: mergeOpportunities(s.opportunities, found),
+            notice: {
+              kind: 'info',
+              text: !first
+                ? 'Scan terminé : aucune nouvelle opportunité.'
+                : found.length > 1
+                  ? `Scan terminé : ${found.length} nouvelles opportunités.`
+                  : `Nouvelle opportunité${category ? ` dans « ${category} »` : ''} : ${first.title}`,
+            },
+          }))
+        } catch (error) {
+          set({ notice: errorNotice(error) })
+        } finally {
+          set({ scanning: false })
+        }
+      },
+
+      setQuery: (query) => set({ query }),
+      setSort: (sort) => set({ sort }),
       dismissNotice: () => set({ notice: null }),
     }),
     {
       // UI preferences only: never store tokens, keys or server data here.
       name: 'sly-ui',
-      partialize: ({ activeCategoryId }) => ({ activeCategoryId }),
+      partialize: ({ activeCategoryId, sort }) => ({ activeCategoryId, sort }),
       merge: (saved, initial) => ({ ...initial, ...UiPreferencesSchema.safeParse(saved).data }),
     },
   ),
