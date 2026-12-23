@@ -13,7 +13,7 @@ export function SourcesPanel() {
   const category = categories.find((c) => c.id === (activeId ?? pickedId)) ?? categories[0]
 
   return (
-    <aside aria-labelledby="panel-title" className="card p-4">
+    <aside aria-labelledby="panel-title" className="card p-4 max-lg:order-last">
       <h2 id="panel-title" className="border-line border-b pb-4 text-lg font-semibold">
         Sources & Critères
       </h2>
@@ -113,7 +113,10 @@ function SourceForm({ category }: { category: Category }) {
           aria-invalid={!!error}
           aria-describedby={error && errorId}
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            setValue(e.target.value)
+            setError(undefined)
+          }}
         />
         <button className="btn-primary">Ajouter</button>
       </div>
