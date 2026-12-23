@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:all": "npm --prefix server run dev & VITE_API_URL=${VITE_API_URL:-http://localhost:3001} vite --port 5173 --strictPort; kill $!",
     "typecheck": "tsc --noEmit",
     "test": "node --test 'src/**/*.test.ts'",
     "build": "tsc --noEmit && vite build",
