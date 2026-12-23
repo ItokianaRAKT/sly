@@ -3,3 +3,5 @@ dist
 *.local
 .env
 *.log
+server/data/*.db*
+server/.env
