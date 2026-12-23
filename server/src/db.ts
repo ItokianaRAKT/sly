@@ -37,7 +37,18 @@ const SCHEMA = `
     found INTEGER NOT NULL DEFAULT 0,
     errors TEXT NOT NULL DEFAULT '[]'
   );
-  PRAGMA user_version = 1;
+`
+
+// The starter internship category used to target backend only. Each value the user changed is left alone,
+// and the id stays: offer hashes depend on it.
+const GENERIC_INTERNSHIPS = `
+  UPDATE categories SET include_keywords = '["Stage","Stagiaire","Intern","Internship"]'
+    WHERE id = 'stages-backend' AND include_keywords = '["Node.js","Python","Go","API REST","SQL"]';
+  UPDATE categories SET name = 'Stages'
+    WHERE id = 'stages-backend' AND name = 'Stages Backend'
+      AND NOT EXISTS (SELECT 1 FROM categories WHERE lower(name) = 'stages');
+  DELETE FROM sources
+    WHERE category_id = 'stages-backend' AND url = 'https://www.hellowork.com/fr-fr/stage.html';
 `
 
 export type NewOpportunity = Omit<Opportunity, 'id' | 'categoryId' | 'ignored'> & { hash: string }
@@ -110,13 +121,16 @@ export function openDb(path: string) {
     }
   }
 
-  if (sql.prepare('PRAGMA user_version').get()?.user_version === 0)
+  const version = Number(sql.prepare('PRAGMA user_version').get()?.user_version)
+  if (version === 1) transaction(() => sql.exec(`${GENERIC_INTERNSHIPS} PRAGMA user_version = 2;`))
+  if (version === 0)
     transaction(() => {
       sql.exec(SCHEMA)
       for (const category of seedCategories) {
         insertCategory(category.id, category.name)
         applyPatch(category.id, category)
       }
+      sql.exec('PRAGMA user_version = 2')
     })
 
   return {
