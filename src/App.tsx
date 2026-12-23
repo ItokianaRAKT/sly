@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { subscribeToOpportunities } from './api/index.ts'
 import { CategoryTabs } from './components/CategoryTabs.tsx'
 import { FeedToolbar } from './components/FeedToolbar.tsx'
 import { Header } from './components/Header.tsx'
@@ -10,11 +11,14 @@ import { useSly } from './store/sly.store.ts'
 
 export function App() {
   const load = useSly((s) => s.load)
+  const receiveOpportunity = useSly((s) => s.receiveOpportunity)
   const status = useSly((s) => s.status)
 
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => subscribeToOpportunities(receiveOpportunity), [receiveOpportunity])
 
   return (
     <>

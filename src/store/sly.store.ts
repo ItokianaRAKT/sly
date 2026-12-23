@@ -29,6 +29,7 @@ type SlyState = z.infer<typeof UiPreferencesSchema> & {
   updateCategory: (id: string, patch: CategoryPatch) => Promise<void>
   setIgnored: (id: string, ignored: boolean) => Promise<void>
   runScan: () => Promise<void>
+  receiveOpportunity: (opportunity: Opportunity) => void
   setQuery: (query: string) => void
   setSort: (sort: SortKey) => void
   dismissNotice: () => void
@@ -141,6 +142,9 @@ export const useSly = create<SlyState>()(
           set({ scanning: false })
         }
       },
+
+      receiveOpportunity: (opportunity) =>
+        set((s) => ({ opportunities: mergeOpportunities(s.opportunities, [opportunity]) })),
 
       setQuery: (query) => set({ query }),
       setSort: (sort) => set({ sort }),
