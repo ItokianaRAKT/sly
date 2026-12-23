@@ -65,7 +65,10 @@ export function KeywordEditor({ title, tone, keywords, otherKeywords, onChange }
           aria-invalid={!!error}
           aria-describedby={error && errorId}
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            setValue(e.target.value)
+            setError(undefined)
+          }}
         />
         <button className="text-muted hover:text-ink rounded-full p-0.5" aria-label="Valider le mot-clé">
           <PlusIcon />

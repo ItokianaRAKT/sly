@@ -44,7 +44,10 @@ export function NewCategoryDialog({ ref }: { ref: RefObject<HTMLDialogElement | 
             aria-invalid={!!error}
             aria-describedby={error && 'new-category-error'}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value)
+              setError(undefined)
+            }}
           />
         </label>
         {error && (
